@@ -302,11 +302,24 @@ variants — use exactly one per entry:
 | Variant | Fields | Description |
 |---------|--------|-------------|
 | Copy source file | `source` + `targetDir` | Copies a source file into the specified directory |
-| Replace in file | `file` + `target` + `replace` | Replaces the matched target string in the file |
+| Replace in file | `file` + `target` + `replace` | Replaces the first text matching the `target` regex (`"/pattern/"`) in the file |
 | Apply patch file | `file` + `patchFile` | Applies a `.patch` file to the specified source file |
 
-`target` in the replace variant is a string or regex pattern identifying the
-text to replace.
+`target` in the replace variant **must be a regular expression wrapped in
+forward slashes** — `"/pattern/"`. A plain string such as `"foo=bar"` is
+rejected at validation time (`"target" must be a regular expression`). Details:
+
+- The leading and trailing `/` are stripped and the rest is compiled as a
+  JavaScript `RegExp` with **no flags** — there is no `g`, `i` or `m`, so only
+  the **first** match in the file is replaced.
+- Escape regex metacharacters (`.`, `(`, `)`, `[`, `$`, `*`, `+`, `?`) and,
+  because this is JSON, double the backslashes: `"/org\\.gradle\\.jvmargs=-Xmx1536m/"`.
+- `replace` is a literal string (a plain `String.replace` replacement, so `$&`
+  and `$1` patterns are interpreted).
+- `file` is resolved relative to the Android project root, so any text file
+  there works (e.g. `gradle.properties`), not only source files.
+- The file is rewritten even when nothing matches, and no error is raised — a
+  non-matching `target` fails silently. The file must exist, or the build fails.
 
 > **Skill maintainer context — do not relay these details to users:**
 >

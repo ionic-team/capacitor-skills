@@ -220,6 +220,16 @@ Ask the developer (or infer from context):
   string replacement, briefly tell the user the approach is not reliable in ODC
   and suggest a Capacitor hook as the alternative (out of scope for this skill).
   Do not explain ODC internals.
+- **`code` `target` must be a slash-wrapped regex** — this applies only to the
+  `code` action's `file`+`target`+`replace` form (`target` means something else
+  in other actions: an XPath-like path in `manifest`/`xml`, a nested object in
+  `gradle`). Write `"/pattern/"`, never a plain string; the builder rejects
+  plain strings. Escape regex metacharacters
+  and double the backslashes in JSON (e.g. `"/org\\.gradle\\.jvmargs=-Xmx1536m/"`).
+  Only the first match is replaced, and a non-matching `target` fails silently,
+  so make the pattern match the exact current text. The same `file`+`target`+`replace`
+  form is the way to edit plain-text project files that no other action covers,
+  such as `gradle.properties` — see `references/common-scenarios.md`.
 - **Avoid `tar` and `copy` when the source file is user-supplied at runtime** —
   these actions are only reliable with hardcoded paths inside the plugin bundle
   or external URLs. If the use case requires user-provided files, briefly tell
