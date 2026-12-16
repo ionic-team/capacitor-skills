@@ -466,7 +466,7 @@ shapes differ — iOS `source` does not require `targetDir`.
 | Variant | Fields | Description |
 |---------|--------|-------------|
 | Add source file | `source` + optional `compilerFlags` | Adds a source file to the Xcode project |
-| Replace in file | `file` + `target` + `replace` | Replaces the matched target string in the file |
+| Replace in file | `file` + `target` + `replace` | Replaces the first text matching the `target` regex (`"/pattern/"`) in the file |
 | Apply patch file | `file` + `patchFile` | Applies a `.patch` file to the specified source file |
 
 > **Skill maintainer context — do not relay these details to users:**
@@ -487,6 +487,12 @@ shapes differ — iOS `source` does not require `targetDir`.
 > relative to the iOS project root (e.g., `App/AppDelegate.swift`).
 
 **Conditional:** Yes
+
+> **`target` must be a regular expression wrapped in forward slashes**
+> (`"/pattern/"`); a plain string fails validation. It is compiled with no
+> flags, so only the **first** match is replaced. Escape regex metacharacters
+> and double backslashes in JSON (`"/foo\\.bar/"`). A `target` that matches
+> nothing fails silently. See the Android `code` section for details.
 
 ```json
 "ios": {

@@ -290,3 +290,52 @@ The double quotes inside the `url` value are part of the Groovy string — Gradl
 requires double quotes for GString interpolation. Replace `capacitor-my-plugin`
 with the actual plugin project name (the Gradle project identifier, which
 matches the folder name under `node_modules`).
+
+---
+
+## Pattern: Editing gradle.properties (e.g. Gradle JVM heap size)
+
+### Scenario
+
+The developer needs to change a value in `android/gradle.properties` — most
+commonly the Gradle daemon memory, `org.gradle.jvmargs=-Xmx1536m` → `-Xmx2048m`,
+to fix out-of-memory build failures.
+
+### Why this appears unmappable
+
+The `gradle` action patches Gradle DSL files (`build.gradle`,
+`variables.gradle`) through a nested `target` path; `gradle.properties` is a
+`.properties` file, not Gradle DSL, so it cannot be addressed that way. No
+dedicated action exists for it.
+
+### Correct approach
+
+Use the `code` action's `file`+`target`+`replace` form. `file` is relative to
+the Android project root, and `target` **must be a regex wrapped in slashes**:
+
+```json
+{
+  "platforms": {
+    "android": {
+      "code": [
+        {
+          "file": "gradle.properties",
+          "target": "/org\\.gradle\\.jvmargs=-Xmx1536m/",
+          "replace": "org.gradle.jvmargs=-Xmx2048m"
+        }
+      ]
+    }
+  }
+}
+```
+
+Caveats to put in the README (not the terminal):
+
+- The pattern only matches the exact current text. If the generated
+  `gradle.properties` has different JVM arguments, nothing changes and no error
+  is raised. When the existing value is uncertain, match more loosely, e.g.
+  `"/org\\.gradle\\.jvmargs=.*/"` — but then `replace` must carry the **full**
+  line, including any other JVM flags that need to be kept.
+- Only the first match is replaced.
+- If the property does not exist at all, a replace cannot add it; use a
+  Capacitor hook instead.
